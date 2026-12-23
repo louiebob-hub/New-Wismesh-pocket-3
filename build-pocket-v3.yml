@@ -1,0 +1,34 @@
+name: Build Pocket V3 firmware
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: meshcore-dev/MeshCore
+          ref: companion-v1.19.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - name: Enable GPS power-off
+        run: |
+          cat >> variants/rak4631/platformio.ini <<'INI'
+
+          [env:RAK_4631_companion_radio_ble_gps_power]
+          extends = env:RAK_4631_companion_radio_ble
+          build_flags =
+            ${env:RAK_4631_companion_radio_ble.build_flags}
+            -D GPS_RAIL_POWER_CONTROL
+          INI
+      - name: Build
+        run: bash build.sh build-firmware RAK_4631_companion_radio_ble_gps_power
+        env:
+          FIRMWARE_VERSION: v1.19.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-v3-firmware
+          path: out/*.uf2
+          if-no-files-found: error
